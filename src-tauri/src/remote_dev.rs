@@ -101,6 +101,7 @@ pub struct Connection {
     pub root: String,
     pub display_name: String,
     pub host: String,
+    pub(crate) home: String,
     /// The server's `std::env::consts::OS`: where the project's commands run.
     pub os: String,
     /// The version the server reports; another version than this app's lacks newer commands.
@@ -985,7 +986,7 @@ async fn open_request<T: serde::de::DeserializeOwned>(
         .map_err(ide_host::rpc::error_from_reply)
 }
 
-async fn host_instance(peer: &Peer) -> IdeResult<String> {
+pub(crate) async fn host_instance(peer: &Peer) -> IdeResult<String> {
     let call = Invoke { window: SERVER_WINDOW.into(), cmd: "host_instance".into(), args: serde_json::json!({}) };
     open_request(peer, "invoke", call, OPEN_TIMEOUT).await
 }
@@ -1207,6 +1208,7 @@ pub async fn remote_connect(
         root: root.clone(),
         display_name: project.display_name.clone(),
         host: host.clone(),
+        home: info.home.clone(),
         os: info.os.clone(),
         server_version: info.version.clone(),
         commands: commands.clone(),
@@ -2328,6 +2330,7 @@ mod tests {
             root: root.into(),
             display_name: "app".into(),
             host: "host".into(),
+            home: "/home/dev".into(),
             os: "linux".into(),
             server_version: env!("CARGO_PKG_VERSION").into(),
             commands: Vec::new(),

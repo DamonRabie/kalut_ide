@@ -12,6 +12,7 @@ import type {
   SessionSchedule_Serialize as SessionSchedule,
 } from "@/bindings";
 import { executeAction } from "@/platform/actions";
+import { WorkspaceActions } from "@/phone/WorkspaceViews";
 import { tx, useTx } from "@/platform/i18n";
 import { isMacHost } from "@/platform/keymap";
 import { isErrorKind } from "@/platform/ipc";
@@ -29,7 +30,8 @@ import {
 } from "@/ui";
 import { notifications, usePaneShown } from "@/workbench/contributions";
 import clsx from "clsx";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { PhoneSession, isOpenRequest } from "../phoneTasks";
 import { Composer } from "../Composer";
 import { ComposerConfigPickers } from "../ConfigPickers";
 import { HermesProfilePicker } from "../HermesProfilePicker";
@@ -306,7 +308,9 @@ function ActivityBar({
   sendQueuedKey?: string;
 }) {
   const tx = useTx();
-  const pending = entries?.find((e): e is PermissionEntry => e.type === "permission" && !e.chosen && !asksInCard(e));
+  const phone = useContext(PhoneSession);
+  const pending =
+    !phone && entries?.find((e): e is PermissionEntry => e.type === "permission" && !e.chosen && !asksInCard(e));
   const plan = entries?.findLast((e): e is Extract<AgentEntry, { type: "plan" }> => e.type === "plan");
   const [drawer, setDrawer] = useState<"plan" | "edits" | null>(null);
   const done = plan?.items.filter((i) => i.status === "completed").length ?? 0;
@@ -317,7 +321,7 @@ function ActivityBar({
   const commitCount = commits.length;
   const added = changes?.reduce((n, c) => n + c.added, 0) ?? 0;
   const removed = changes?.reduce((n, c) => n + c.removed, 0) ?? 0;
-  const hasEdits = changeCount > 0 || commitCount > 0;
+  const hasEdits = (changeCount > 0 || commitCount > 0) && !(phone && entries?.some(isOpenRequest));
 
   const workingSubagents = (entries ?? []).some(
     (e) => e.type === "subagent" && (e.status === "running" || e.status === "needsInput"),
@@ -374,7 +378,7 @@ function ActivityBar({
               </button>
             )}
             {planShown && hasEdits && <span className={styles.activitySep} aria-hidden="true" />}
-            {changeCount > 0 && (
+            {hasEdits && changeCount > 0 && (
               <button
                 type="button"
                 className={styles.activityChip}
@@ -639,6 +643,7 @@ export function SessionComposer({
     const existing = new Set(rawAgentCommands.map((c) => c.name));
     return [...rawAgentCommands, ...builtins.filter((b) => !existing.has(b.name))];
   }, [rawAgentCommands]);
+  const phone = useContext(PhoneSession);
   const busy = isBusy(task.status);
   const shellRunning = useAgents((s) => s.shellRunning.has(task.id));
   const queuedEdit = useAgents((s) => s.queuedEdits.get(task.id) ?? null);
@@ -844,6 +849,7 @@ export function SessionComposer({
       )}
       <Composer
         id={task.id}
+        showDraft={!!phone && hasDraft}
         optimization={
           !task.remote &&
           !queuedEdit &&
@@ -864,15 +870,17 @@ export function SessionComposer({
               ? "Reply to the agent"
               : steers
                 ? "Send into the agent's turn"
-                : whileRunning === "steer"
-                  ? "Queue a message for when the agent is done"
-                  : canSteer
-                    ? sendWith === "enter"
-                      ? "Queue a message for when the agent is done (⌘↵ sends it into the turn)"
-                      : "Queue a message for when the agent is done (⌘⇧↵ sends it into the turn)"
-                    : sendWith === "enter"
-                      ? "Queue a message for when the agent is done (⌘↵ sends it now)"
-                      : "Queue a message for when the agent is done (⌘⇧↵ sends it now)"
+                : phone
+                  ? "Queue a message…"
+                  : whileRunning === "steer"
+                    ? "Queue a message for when the agent is done"
+                    : canSteer
+                      ? sendWith === "enter"
+                        ? "Queue a message for when the agent is done (⌘↵ sends it into the turn)"
+                        : "Queue a message for when the agent is done (⌘⇧↵ sends it into the turn)"
+                      : sendWith === "enter"
+                        ? "Queue a message for when the agent is done (⌘↵ sends it now)"
+                        : "Queue a message for when the agent is done (⌘⇧↵ sends it now)"
         }
         root={task.cwd}
         projectRoot={task.projectRoot ?? project?.root ?? task.cwd}
@@ -1023,22 +1031,27 @@ export function SessionComposer({
               }
               onOpenUsageFacet={onOpenUsageFacet}
             />
-            {showSubmitButton && (
-              <SubmitButton
-                label={submitLabel}
-                tooltip={submitTooltip}
-                pending={sending}
-                variant={submitLabel === "Queue" ? "ghost" : "primary"}
-                disabled={submitDisabled}
-                onClick={() => {
-                  if (stopPhase === "landed") return;
-                  send(effectiveNow);
-                }}
-              />
-            )}
+            {showSubmitButton &&
+              (phone && submitLabel === "Queue" ? (
+                <Button variant="ghost" disabled={submitDisabled} onClick={() => send(false)}>
+                  Queue
+                </Button>
+              ) : (
+                <SubmitButton
+                  label={submitLabel}
+                  tooltip={submitTooltip}
+                  pending={sending}
+                  variant={submitLabel === "Queue" ? "ghost" : "primary"}
+                  disabled={submitDisabled}
+                  onClick={() => {
+                    if (stopPhase === "landed") return;
+                    send(effectiveNow);
+                  }}
+                />
+              ))}
             {showStopButton && (
               <SubmitButton
-                label={stopPhase === "pending" ? "Stopping…" : "Stop"}
+                label={stopPhase === "pending" ? "Stopping…" : phone ? "Stop This Turn" : "Stop"}
                 pending={stopPhase === "pending"}
                 variant="secondary"
                 disabled={stopPhase === "pending"}
@@ -1181,6 +1194,7 @@ function reportQueueError(e: unknown) {
 
 function QueueRow({ task, item, text, sendKey }: { task: string; item: AgentQueued; text: string; sendKey?: string }) {
   const [pending, setPending] = useState(false);
+  const phone = useContext(PhoneSession);
   const target = useAgents(
     (s) => s.providers.find((p) => p.id === item.prompt.targetProvider)?.name ?? item.prompt.targetProvider,
   );
@@ -1197,22 +1211,40 @@ function QueueRow({ task, item, text, sendKey }: { task: string; item: AgentQueu
   }
   return (
     <div className={styles.queued}>
-      <Icon name="pause" size={12} className={clsx(styles.muted, styles.queuedIcon)} />
+      <Icon name={phone ? "clock" : "pause"} size={12} className={clsx(styles.muted, styles.queuedIcon)} />
+      {phone && (
+        <small className={styles.muted}>
+          <T>Queued</T>
+        </small>
+      )}
       <span className={styles.queuedText} title={text || undefined}>
         {target && <strong>{text ? `${target} · ` : target}</strong>}
         {text || (!target && <T>Queued</T>)}
       </span>
-      <span className={styles.queuedActions}>
-        <IconButton
-          icon="arrow-up"
-          title="Send now"
-          shortcut={sendKey}
+      {phone ? (
+        <WorkspaceActions
+          icon="more"
           disabled={pending}
-          onClick={() => void run(sendQueuedNow)}
+          title={tx("Queued message options")}
+          items={[
+            { label: "Send now", icon: "arrow-up", run: () => void run(sendQueuedNow) },
+            { label: "Edit", icon: "edit", run: () => void run(editQueued) },
+            { label: "Remove", icon: "close", run: () => void run(removeQueued) },
+          ]}
         />
-        <IconButton icon="edit" title="Edit" disabled={pending} onClick={() => void run(editQueued)} />
-        <IconButton icon="close" title="Remove" disabled={pending} onClick={() => void run(removeQueued)} />
-      </span>
+      ) : (
+        <span className={styles.queuedActions}>
+          <IconButton
+            icon="arrow-up"
+            title="Send now"
+            shortcut={sendKey}
+            disabled={pending}
+            onClick={() => void run(sendQueuedNow)}
+          />
+          <IconButton icon="edit" title="Edit" disabled={pending} onClick={() => void run(editQueued)} />
+          <IconButton icon="close" title="Remove" disabled={pending} onClick={() => void run(removeQueued)} />
+        </span>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { firstEntry, historyPage, withHistoryTimeout, withPage } from "./history
 import { bindMobileImages, clearMobileImages, originalImages } from "./mobileImages";
 import { hostSupports } from "@/platform/hostCommands";
 import { phoneServes } from "@/phone/route";
+import { useActiveWorkspace } from "@/platform/phoneWorkspace";
 import { Channel } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import type {
@@ -92,6 +93,8 @@ import {
   MAX_STASHES,
   PINNED_MODELS_KEY,
   SESSION_LOCATION_KEY,
+  draftStorageKey,
+  draftWorkspace,
   flushComposerDrafts,
   load,
   loadSavedComposerDrafts,
@@ -105,6 +108,7 @@ import {
   saveStashes,
   savedDraft,
   scheduleSaveComposerDrafts,
+  setDraftWorkspace,
   type Draft,
   type QueuedEditState,
   type SessionLocation,
@@ -704,14 +708,37 @@ async function subscribeTasks(channel: Channel<AgentEvent>) {
 export async function connect(resume?: AbortSignal): Promise<void> {
   if (!isTauri()) return;
   for (const restore of [...pendingRestores]) restore();
+  const project = useProject.getState().project;
+  const key = useActiveWorkspace.getState().current ? projectLocation(project?.root) : null;
+  const cached = key ? phoneDrafts.get(key) : undefined;
+  if (key !== draftWorkspace()) {
+    leaveWorkspace();
+    if (key) {
+      setDraftWorkspace(key);
+      useAgents.setState({
+        ...(cached ?? {
+          composers: loadSavedComposerDrafts(),
+          history: load<string[]>(draftStorageKey(HISTORY_KEY), []),
+          stashes: loadSavedStashes(),
+        }),
+        providers: [],
+        limits: new Map(),
+      });
+      phoneDrafts.delete(key);
+    }
+  }
   stopOrganizationSync();
   const gen = ++generation;
+  // A parked phone draft keeps its live worktree, but not another member's settings.
+  const member = cached?.draft.projectRoot;
+  const members = project?.workspace?.projects;
+  const keepDraft = cached && (member ? members?.includes(member) : !members?.length);
   // Before the first await: the New Task page must not save the previous project's agent here.
-  if (!resume) restoreProjectDraft();
+  if (!resume && !keepDraft) restoreProjectDraft();
   clearChangeRefreshes();
   const channel = new Channel<AgentEvent>();
   // Events can overtake a compressed snapshot while it is being decoded.
-  let pending: AgentEvent[] | null = resume ? [] : null;
+  let pending: AgentEvent[] | null = resume || key ? [] : null;
   channel.onmessage = (e) => {
     if (gen !== generation || resume?.aborted) return;
     if (pending) pending.push(e);
@@ -731,7 +758,7 @@ export async function connect(resume?: AbortSignal): Promise<void> {
   }
   if (gen !== generation || resume?.aborted) return;
   const root = useProject.getState().project?.root;
-  const location = projectLocation(root);
+  const location = key ?? projectLocation(root);
   // Only the main desktop window has a project-local list to seed the host.
   const organizeRoot = phoneServes("agent_organize") || auxiliaryWindow() ? null : location;
   const initialUnread = new Set<string>();
@@ -764,6 +791,7 @@ export async function connect(resume?: AbortSignal): Promise<void> {
   useAgents.setState({
     loaded: true,
     error: null,
+    ...(key && !tasks.some((t) => t.id === useAgents.getState().docked) ? { docked: null } : {}),
     tasks: new Map(tasks.map((t) => [t.id, t])),
     unread: initialUnread,
     entries,
@@ -791,7 +819,7 @@ export async function connect(resume?: AbortSignal): Promise<void> {
   // The task list is usable while the host discovers installed providers.
   const providersReady = useProject.getState().project?.trusted !== false ? refreshProviders() : undefined;
   notifyTabTitlesChanged();
-  void loadSwarms();
+  void loadSwarms(() => gen === generation && !resume?.aborted);
   if (
     !auxiliaryWindow() &&
     useProject.getState().project?.trusted !== false &&
@@ -902,16 +930,17 @@ function forgetClosed(taskId: string) {
   if (idx >= 0) closedTaskMru.splice(idx, 1);
 }
 
-function clearTaskMaps(taskId: string) {
+function clearTaskMaps(taskId: string, keepPosition = false) {
   forgetClosed(taskId);
   for (const key of [...arrivedWhileLoading.keys()]) {
     if (isTaskKey(key, taskId)) arrivedWhileLoading.delete(key);
   }
   // Mounted streams write into this map directly, so it is pruned in place rather than replaced.
   const positions = useAgents.getState().scrollPositions;
-  for (const key of [...positions.keys()]) {
-    if (isTaskKey(key, taskId)) positions.delete(key);
-  }
+  if (!keepPosition)
+    for (const key of [...positions.keys()]) {
+      if (isTaskKey(key, taskId)) positions.delete(key);
+    }
   const revisions = useAgents.getState().entryRevisions;
   for (const key of [...revisions.keys()]) {
     if (isTaskKey(key, taskId)) revisions.delete(key);
@@ -955,8 +984,8 @@ function withoutTaskCache(s: AgentsState, taskId: string): Partial<AgentsState> 
   };
 }
 
-function dropTaskCache(taskId: string) {
-  clearTaskMaps(taskId);
+function dropTaskCache(taskId: string, keepPosition = false) {
+  clearTaskMaps(taskId, keepPosition);
   useAgents.setState((s) => withoutTaskCache(s, taskId) ?? s);
 }
 
@@ -1008,13 +1037,67 @@ export function releaseClosedTaskCache(taskId: string) {
   closedTaskMru.push(taskId);
   while (closedTaskMru.length > CACHED_CLOSED_TASKS) {
     const oldest = closedTaskMru.shift()!;
-    if (!isTaskOpenInUi(oldest)) dropTaskCache(oldest);
+    if (!isTaskOpenInUi(oldest)) dropTaskCache(oldest, !!draftWorkspace());
   }
+}
+
+// Keep image attachments, queue edits and reading positions in memory; the usual
+// debounced text/file persistence remains the fallback after a cold launch.
+type PhoneDrafts = Pick<
+  AgentsState,
+  | "draft"
+  | "composers"
+  | "stashes"
+  | "history"
+  | "queuedEdits"
+  | "scrollPositions"
+  | "docked"
+  | "homeOpen"
+  | "lastComposer"
+  | "lastTask"
+>;
+const phoneDrafts = new Map<string, PhoneDrafts>();
+
+function leaveWorkspace() {
+  const workspace = draftWorkspace();
+  if (!workspace) return;
+  const { draft, composers, stashes, history, queuedEdits, scrollPositions, docked, homeOpen, lastComposer, lastTask } =
+    useAgents.getState();
+  phoneDrafts.set(workspace, {
+    draft,
+    composers,
+    stashes,
+    history,
+    queuedEdits,
+    scrollPositions,
+    docked,
+    homeOpen,
+    lastComposer,
+    lastTask,
+  });
+  setDraftWorkspace(null);
+  submittedDrafts.clear();
+  shellRuns.clear();
+  useAgents.setState({
+    draft: savedDraft({}),
+    composers: new Map(),
+    stashes: [],
+    history: [],
+    queuedEdits: new Map(),
+    scrollPositions: new Map(),
+    shellRunning: new Set(),
+    lastComposer: HOME,
+    lastTask: null,
+    homeOpen: false,
+    docked: null,
+    focus: null,
+  });
 }
 
 export function disconnect() {
   retiredQuietTasks.clear();
   for (const restore of [...pendingRestores]) restore();
+  leaveWorkspace();
   stopOrganizationSync();
   generation++;
   arrivedWhileLoading.clear();
@@ -1200,7 +1283,7 @@ function onEvent(e: AgentEvent) {
 /** In-app balloon for an Attention event; OS delivery goes through the general balloon path. */
 function notifyAttention(taskId: string, reason: "finished" | "input" | "failed") {
   // The project window remains responsible for task notifications.
-  if (auxiliaryWindow()) return;
+  if (auxiliaryWindow() || useActiveWorkspace.getState().current) return;
   if (viewing(taskId) || useAgents.getState().quietTasks.has(taskId)) return;
   const task = useAgents.getState().tasks.get(taskId);
   const title = task?.title ?? "Agent";
@@ -1243,7 +1326,10 @@ async function readPage(task: string, subagent: string | null, before: number | 
 
 async function readConversation(task: string, subagent: string | null) {
   if (!phoneServes("agent_entries_mobile")) return call(commands.agentEntries(task, subagent));
-  const { entries, start, earlier } = await readPage(task, subagent, null, null);
+  const saved = useAgents.getState().scrollPositions.get(entriesKey(task, subagent));
+  const from = saved?.stick === false ? (saved.from ?? null) : null;
+  let { entries, start, earlier } = await readPage(task, subagent, null, from);
+  if (from && !entries.length) ({ entries, start, earlier } = await readPage(task, subagent, null, null));
   return withPage(entries, { start, earlier });
 }
 
@@ -2125,13 +2211,13 @@ function remember(text: string) {
   if (!text) return;
   const history = [text, ...useAgents.getState().history.filter((h) => h !== text)].slice(0, HISTORY_SIZE);
   useAgents.setState({ history });
-  save(HISTORY_KEY, history);
+  save(draftStorageKey(HISTORY_KEY), history);
 }
 
 /** Prompts sent from the project's other windows join this window's history. */
 export function trackPromptHistory(): () => void {
   const onStorage = (e: StorageEvent) => {
-    if (e.key === HISTORY_KEY) useAgents.setState({ history: load<string[]>(HISTORY_KEY, []) });
+    if (e.key === draftStorageKey(HISTORY_KEY)) useAgents.setState({ history: load<string[]>(e.key, []) });
   };
   window.addEventListener("storage", onStorage);
   return () => window.removeEventListener("storage", onStorage);

@@ -39,6 +39,7 @@ import {
   setSessionLocation,
   setTasksUnread,
   showImportSessions,
+  stopTask,
   undockTask,
   useAgents,
   updateComposer,
@@ -311,6 +312,20 @@ export function automationsGroupMenu(): MenuItem[] {
 }
 
 export const taskActions: Action[] = [
+  {
+    id: "agents.stopThisTurn",
+    title: "Stop This Turn",
+    category: "Agents",
+    hidden: true,
+    run: async ({ arg }) => {
+      if (typeof arg !== "string" || !useAgents.getState().tasks.has(arg)) return;
+      try {
+        await stopTask(arg);
+      } catch (error) {
+        showError(tx("Couldn't stop the turn"), String(error));
+      }
+    },
+  },
   {
     id: "agents.chooseReplyAgent",
     title: "Choose Agent for Next Message",
@@ -678,7 +693,7 @@ export function trackComparisonAvailability(): () => void {
 export function taskMenu(
   tasks: AgentTask[],
   below: AgentTask[] = [],
-  options?: { comparisonBatchId?: string },
+  options?: { comparisonBatchId?: string; phoneActions?: MenuItem[] },
 ): MenuItem[] {
   if (!tasks.length) return [];
   const ids = tasks.map((task) => task.id);
@@ -782,6 +797,7 @@ export function taskMenu(
         ] satisfies MenuItem[])
       : []),
     groupMenuItem(ids),
+    ...(options?.phoneActions ?? []),
     { kind: "separator" },
     ...(archived
       ? ([
@@ -793,14 +809,18 @@ export function taskMenu(
           },
         ] satisfies MenuItem[])
       : []),
-    {
-      kind: "action",
-      action: "agents.archiveTasks",
-      label: multiple ? tx`Archive (${archivable})` : "Archive",
-      icon: "archive",
-      arg: ids,
-      disabled: !archivable,
-    },
+    ...(!options?.phoneActions || archivable
+      ? ([
+          {
+            kind: "action",
+            action: "agents.archiveTasks",
+            label: multiple ? tx`Archive (${archivable})` : "Archive",
+            icon: "archive",
+            arg: ids,
+            disabled: !archivable,
+          },
+        ] satisfies MenuItem[])
+      : []),
     ...(archivableBelow.length
       ? ([
           {
@@ -817,11 +837,15 @@ export function taskMenu(
           },
         ] satisfies MenuItem[])
       : []),
-    {
-      kind: "action",
-      action: "agents.deleteTasks",
-      label: multiple ? tx`Delete (${tasks.length})…` : "Delete…",
-      arg: ids,
-    },
+    ...(!options?.phoneActions || archived
+      ? ([
+          {
+            kind: "action",
+            action: "agents.deleteTasks",
+            label: multiple ? tx`Delete (${tasks.length})…` : "Delete…",
+            arg: ids,
+          },
+        ] satisfies MenuItem[])
+      : []),
   ];
 }
