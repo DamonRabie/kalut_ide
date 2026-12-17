@@ -3,16 +3,20 @@ import { openCodeLocation } from "@/editor/api";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
 import { basename, relativePath, useProject } from "@/platform/project";
+import { useProjectRoots } from "@/platform/projectRoots";
+import { useScopeContext, type NamedScope } from "@/platform/scopes";
 import { useOccurrenceNavigator } from "@/workbench/contributions";
 import {
   EmptyState,
   IconButton,
+  Select,
   Spinner,
   SymbolBadge,
   Tabs,
   showContextMenu,
   Tree,
   badgeKind,
+  type SelectOption,
   type TreeHandle,
   type TreeRowState,
   T,
@@ -37,9 +41,18 @@ import {
   type HierarchyRoot,
   type MethodPresence,
 } from "./hierarchy";
+import {
+  customHierarchyScope,
+  customHierarchyScopeName,
+  matchesHierarchyScope,
+  selectableCustomScopes,
+  setHierarchyScope,
+  useHierarchyScope,
+  type HierarchyScope,
+} from "./hierarchyScope";
 import type { HierarchyDirection } from "@/bindings";
 import styles from "./HierarchyView.module.css";
-import { tx } from "@/platform/i18n";
+import { tx, useTx } from "@/platform/i18n";
 
 type Node = { kind: "root"; id: string } | { kind: "item"; id: string; node: HierarchyNode };
 
@@ -108,12 +121,47 @@ export function HierarchyTabs() {
   );
 }
 
-function HierarchyToolbar() {
+const BUILTIN_SCOPE_OPTIONS: readonly SelectOption<HierarchyScope>[] = [
+  { value: "all", label: "All" },
+  { value: "production", label: "Production" },
+  { value: "test", label: "Tests" },
+  { value: "project", label: "Project Files" },
+  { value: "currentFile", label: "Current File" },
+];
+
+function HierarchyToolbar({
+  projectRoot,
+  scope,
+  customScopes,
+}: {
+  projectRoot: string;
+  scope: HierarchyScope;
+  customScopes: readonly NamedScope[];
+}) {
   const mode = useHierarchy((s) => s.mode);
   const direction = useHierarchy((s) => s.direction);
   const autoscroll = useHierarchyOptions((s) => s.autoscroll);
+  const t = useTx();
+  const options = useMemo<SelectOption<HierarchyScope>[]>(
+    () => [
+      ...BUILTIN_SCOPE_OPTIONS,
+      ...(customScopes.length
+        ? [
+            { value: "custom:" as HierarchyScope, label: "Custom Scopes", section: true },
+            ...customScopes.map((s) => ({
+              value: customHierarchyScope(s.name),
+              label: s.name,
+              verbatim: true,
+              detail: s.pattern,
+              verbatimDetail: true,
+            })),
+          ]
+        : []),
+    ],
+    [customScopes],
+  );
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label={tx("Hierarchy actions")}>
+    <div className={styles.toolbar} role="toolbar" aria-label={t("Hierarchy actions")}>
       <div className={styles.toolbarGroup}>
         <IconButton
           icon="arrow-up"
@@ -145,6 +193,15 @@ function HierarchyToolbar() {
           onClick={() => useHierarchyOptions.setState({ autoscroll: !autoscroll })}
         />
       </div>
+      <Select<HierarchyScope>
+        variant="ghost"
+        aria-label={t("Scope")}
+        title={t("Scope")}
+        className={styles.scope}
+        value={scope}
+        options={options}
+        onChange={(next) => setHierarchyScope(projectRoot, next)}
+      />
     </div>
   );
 }
@@ -164,18 +221,40 @@ function PrefetchLevel({ node }: { node: HierarchyNode }) {
 export function HierarchyView() {
   const { mode, direction, root, children, failed, notes, presence, loading, expanded, generation } = useHierarchy();
   const projectRoot = useProject((s) => s.project?.root ?? "");
+  const scopeCtx = useScopeContext();
+  // Subscribe to attached project roots so scope filtering updates if they finish loading later.
+  const attachedRoots = useProjectRoots((s) => s.attached);
+  const customScopes = useMemo(() => selectableCustomScopes(scopeCtx.scopes), [scopeCtx.scopes]);
+  const scope = useHierarchyScope(customScopes);
+  const t = useTx();
   const roots = useMemo<Node[]>(() => (root ? [{ kind: "root", id: ROOT_ID }] : []), [root]);
+  const scopeLabel = useMemo(() => {
+    const custom = customHierarchyScopeName(scope);
+    if (custom !== null) return custom;
+    const entry = BUILTIN_SCOPE_OPTIONS.find((opt) => opt.value === scope);
+    return entry ? t(entry.label) : "";
+  }, [scope, t]);
 
+  const visibleChildren = useCallback(
+    (id: string): HierarchyNode[] | undefined => {
+      const list = children.get(id);
+      if (!list || scope === "all") return list;
+      return list.filter((node) => matchesHierarchyScope(scope, node.item.path, scopeCtx, root?.path));
+    },
+    // `attachedRoots` updates attached-project root matching inside `matchesHierarchyScope`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [children, scope, scopeCtx, root?.path, attachedRoots],
+  );
   const getChildren = useCallback(
-    (n: Node): Node[] | undefined => children.get(n.id)?.map((c) => ({ kind: "item", id: c.id, node: c }) as Node),
-    [children],
+    (n: Node): Node[] | undefined => visibleChildren(n.id)?.map((c) => ({ kind: "item", id: c.id, node: c }) as Node),
+    [visibleChildren],
   );
   const isExpandable = useCallback(
     (n: Node) => {
-      const loaded = children.get(n.id);
+      const loaded = visibleChildren(n.id);
       return loaded === undefined || loaded.length > 0;
     },
-    [children],
+    [visibleChildren],
   );
   const tree = useRef<TreeHandle>(null);
   const targetOf = (n: Node) => {
@@ -204,6 +283,8 @@ export function HierarchyView() {
       </EmptyState>
     );
 
+  const rawRootChildren = children.get(ROOT_ID);
+  const visibleRootChildren = visibleChildren(ROOT_ID);
   const renderNode = (n: Node, _state: TreeRowState) => {
     if (n.kind === "root") {
       return (
@@ -217,8 +298,12 @@ export function HierarchyView() {
               <T>failed to load</T>
             </span>
           )}
-          {!loading && !failed.has(ROOT_ID) && children.get(ROOT_ID)?.length === 0 && (
-            <span className={styles.muted}>{noneFoundLabel(mode, direction)}</span>
+          {!loading && !failed.has(ROOT_ID) && visibleRootChildren?.length === 0 && (
+            <span className={styles.muted}>
+              {rawRootChildren && rawRootChildren.length > 0
+                ? t`— none in ${scopeLabel}`
+                : noneFoundLabel(mode, direction)}
+            </span>
           )}
           {root.detail && <span className={styles.muted}>{root.detail}</span>}
           <span className={styles.muted}>
@@ -266,7 +351,7 @@ export function HierarchyView() {
 
   return (
     <div className={styles.view}>
-      <HierarchyToolbar />
+      <HierarchyToolbar projectRoot={projectRoot} scope={scope} customScopes={customScopes} />
       {notes.has(ROOT_ID) && (
         <div className={styles.note} role="note">
           {notes.get(ROOT_ID)}
