@@ -32,9 +32,24 @@ Kalut IDE is a fork of [OpenIDEA](https://github.com/l0ng-ai/openidea) (Apache-2
 | File | Reason | Spec |
 |---|---|---|
 | `README.md` | Project README | 000 |
+| `NOTICE` | Kalut attribution block (upstream notices retained) | 000 |
+| `src-tauri/tauri.conf.json` | Product name, title, copyright, updater disabled | 000 |
+| `src-tauri/icons/*`, `src/assets/openidea-logo.svg` | Own icon and logo | 000 |
+| `index.html` | Title and splash wordmark | 000 |
+| `src-tauri/src/lib.rs`, `cli.rs`, `relaunch.rs` | Window title and app path | 000 |
+| `src/features/app/AboutDialog.tsx` | About dialog product name | 000 |
 
 Further entries are added as implementation proceeds.
 
 ## Licensing
 
-Apache-2.0 is retained. The upstream `LICENSE` and `NOTICE` files are kept, modified files carry a note of change, and Kalut-specific attribution is added to `NOTICE` when the first source file is modified.
+Apache-2.0 is retained and complied with as follows (section references are to the license):
+
+- **4(a)** `LICENSE` is kept in the repository and in every distribution.
+- **4(b)** Changes are stated in [`MODIFICATIONS.md`](../../MODIFICATIONS.md) and in git history. Every PR that edits an upstream file updates that file.
+- **4(c)** Upstream copyright, patent, trademark and attribution notices in source files are never removed.
+- **4(d)** The upstream `NOTICE` text is retained verbatim below Kalut's own block.
+- **6** The OpenIDEA name and logo are not used as Kalut's name or logo; the name appears only to describe origin.
+- Third-party assets are listed in `THIRD_PARTY_LICENSES.md`, retained as is.
+
+This is an engineering checklist, not legal advice.

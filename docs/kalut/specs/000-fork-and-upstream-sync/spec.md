@@ -19,7 +19,7 @@ Establish Kalut IDE as a maintainable fork of OpenIDEA that can absorb upstream 
 3. *Given* a new contributor clones the repository, *when* they read `docs/kalut/README.md`, *then* they can find the workflow, constitution and feature specs.
 
 ## Out of scope
-Renaming crates, packages, bundle identifiers or the app display name (tracked separately).
+Renaming crates, packages and the bundle identifier, and replacing remaining in-text mentions of the upstream name (tasks T010 and T011). The app display name, window title, icons and About dialog are rebranded.
 
 ## Open questions
-- Product naming in the app (display name, bundle id) before first release.
+- Final bundle identifier before the first release (T011).

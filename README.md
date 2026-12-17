@@ -34,7 +34,7 @@ Kalut IDE follows spec-driven development: specification, plan, tasks, implement
 
 ## Relationship to OpenIDEA
 
-Kalut IDE is a fork of [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea) and follows it through scheduled merges, described in [`docs/kalut/upstream-sync.md`](docs/kalut/upstream-sync.md). For building and running the base application, see the upstream [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
+Kalut IDE is a fork of [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea) and follows it through scheduled merges, described in [`docs/kalut/upstream-sync.md`](docs/kalut/upstream-sync.md). Kalut IDE is not affiliated with or endorsed by the OpenIDEA project; changes are listed in [`MODIFICATIONS.md`](MODIFICATIONS.md). For building and running the base application, see the upstream [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 
 ## License
 
