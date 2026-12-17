@@ -1,100 +1,41 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="src-tauri/icons/source/openidea-wordmark-dark.svg">
-    <img src="src-tauri/icons/source/openidea-wordmark.svg" alt="OpenIDEA" height="56">
-  </picture>
-</p>
+# Kalut IDE
 
-<p align="center">
-  The IDE you know, rebuilt in Rust.
-</p>
+A single native desktop workspace for code review, terminals, command-line coding agents, port forwards and ClickHouse queries, built on the [OpenIDEA](https://github.com/l0ng-ai/openidea) foundation (Rust core, Tauri web view).
 
-<p align="center">
-  English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a>
-</p>
+> **Status:** specification phase. The feature specs in [`docs/kalut`](docs/kalut/README.md) are accepted; implementation follows the task lists.
 
-<p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>Download</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://openidea.sh">Website</a>
-  &nbsp;·&nbsp;
-  <a href="https://openidea.sh/en/introduction">Docs</a>
-  &nbsp;·&nbsp;
-  <a href="#benchmark">Benchmark</a>
-  &nbsp;·&nbsp;
-  <a href="#plugins">Plugins</a>
-  &nbsp;·&nbsp;
-  <a href="#community">Community</a>
-</p>
+## What it adds to OpenIDEA
 
-https://github.com/user-attachments/assets/234dd54c-1255-4b3a-b35c-533d78d737c0
+| Capability | Description | Spec |
+|---|---|---|
+| Persistent sessions | Terminals and agent sessions keep running when the window closes and are restored on launch | [001](docs/kalut/specs/001-persistent-sessions/spec.md) |
+| Active agents | The Agents window lists live agent sessions; selecting one opens its tab, with no copying of session data | [002](docs/kalut/specs/002-active-agents/spec.md) |
+| Terminal theme files | Load terminal colour themes from a file | [003](docs/kalut/specs/003-terminal-theme-files/spec.md) |
+| Port forward manager | Add, start and stop port forwards from the UI | [004](docs/kalut/specs/004-port-forwards/spec.md) |
+| ClickHouse client | Memory-efficient query console, 1000-row default limit, read-only by default | [005](docs/kalut/specs/005-clickhouse-client/spec.md) |
 
-OpenIDEA brings the IntelliJ IDEA way of working — its keymap, its tool windows,
-its search-everything habits — to a native app with a Rust core.
+Everything OpenIDEA already provides (editor, code review, Markdown and CSV views, terminal tabs with splits, right-to-left text) is kept.
 
-Editor, code insight, debugger, Git, terminal, database and HTTP clients,
-for 60+ languages. Builds for macOS, Windows and Linux.
+## Architecture
 
-On macOS you can also install it with Homebrew:
-
-```bash
-brew install --cask l0ng-ai/tap/openidea
+```mermaid
+flowchart LR
+  UI[Desktop window<br/>Tauri + React] -->|client| SVC[Background session service]
+  SVC --> T[Terminals and agents]
+  SVC --> F[Port forwards]
+  UI --> DB[ide-db: ClickHouse]
+  UI --> AG[Agents window: Active section]
+  AG -->|reads in place| FILES[(Agent session files)]
 ```
 
-## Sponsors
+## Development approach
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="HuaLongAI" width="150"></a></td>
-    <td>Thanks to <strong>HuaLongAI</strong> for sponsoring this project!<br>HuaLongAI is a stable, efficient API relay service for Codex, DeepSeek and Claude models, with 100% direct access to official sources, undiluted models and an average SLA above 99.2%. It offers transparent, token-level billing you can verify line by line, plus enterprise contracts and invoices. <a href="https://openidea.hualong-ai.com/">Sign up through OpenIDEA to get $2 in free credit.</a></td>
-  </tr>
-</table>
+Kalut IDE follows spec-driven development: specification, plan, tasks, implementation. Start with [`docs/kalut/workflow.md`](docs/kalut/workflow.md) and the [engineering constitution](docs/kalut/constitution.md). Architecture decisions are in [`docs/kalut/decisions`](docs/kalut/decisions/).
 
-## Benchmark
+## Relationship to OpenIDEA
 
-Opening [freqtrade](https://github.com/freqtrade/freqtrade) (Python, ~770 files)
-with warm caches, median of 5 runs:
-
-|                             | OpenIDEA          | IntelliJ IDEA 2026.2.3 |
-| --------------------------- | ----------------- | ---------------------- |
-| Window with the project     | **0.9 s**         | 3.1 s                  |
-| Ready (CPU settled)         | **1.1 s**         | 13.2 s                 |
-| Memory (USS, all processes) | **169 MB**        | 2011 MB                |
-| CPU time until ready        | **2.4 s**         | 47.9 s                 |
-| Idle CPU                    | **4 %** of a core | 7 % of a core          |
-| Quit                        | **0.3 s**         | 5.9 s                  |
-
-A release build of OpenIDEA from `main` and IDEA with default settings and plugins, on
-Windows 11, 32-core AMD, 62 GB RAM.
-IDEA analyses Python more deeply, so "ready" doesn't mean the same work on
-both sides. Both are measured from the outside, the same way: see
-[`perf/compare`](perf/compare) to run it on your machine and projects.
-
-## Plugins
-
-Plugins add actions, completion, quick fixes, tool windows, custom editors,
-themes, file icons and languages. They run as sandboxed WebAssembly components;
-themes, icon themes and languages need no code at all.
-
-Install them from Settings › Plugins, or start your own with
-`openidea-plugin new` — see [Writing OpenIDEA plugins](https://openidea.sh/en/plugins).
-The plugin API is still a preview.
-
-## Community
-
-- [Discord](https://discord.gg/AsZqMgxZm) — questions, feedback and release news.
-- QQ group (ID `959996167`) — scan to join:
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ group QR code" width="200">
-
-- WeChat group — scan to join:
-
-  <img src=".github/assets/wechat-group-8.png" alt="WeChat group QR code" width="200">
-
-- Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [contributor docs](https://openidea.sh/en/contribute/setup).
+Kalut IDE is a fork of [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea) and follows it through scheduled merges, described in [`docs/kalut/upstream-sync.md`](docs/kalut/upstream-sync.md). For building and running the base application, see the upstream [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 
 ## License
 
-[Apache 2.0](LICENSE). Bundled third-party assets are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
-
-<sub>Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o.</sub>
+Apache License 2.0, inherited from OpenIDEA. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

@@ -1,0 +1,25 @@
+name: Spec task
+description: An implementation task derived from a feature spec
+labels: ["task"]
+body:
+  - type: input
+    id: spec
+    attributes:
+      label: Spec and task id
+      placeholder: "005 / T004"
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirements satisfied
+      placeholder: "FR-003, NFR-001"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Verifiable outcome
+      description: What can be run or measured to show this task is done.
+    validations:
+      required: true
