@@ -4,20 +4,20 @@ Kalut IDE is a modified version of [OpenIDEA](https://github.com/l0ng-ai/openide
 
 ## Changed upstream files
 
-| File | Change |
-|---|---|
-| `README.md` | Replaced with the Kalut IDE README |
-| `NOTICE` | Kalut IDE attribution block added above the retained upstream notices |
-| `src-tauri/tauri.conf.json` | Product name, window title, copyright line and descriptions; automatic update artifacts and update endpoint disabled |
-| `src-tauri/icons/*` | Application icons replaced |
-| `src/assets/openidea-logo.svg` | In-app logo replaced (file name kept to avoid import edits) |
-| `index.html` | Page title and splash wordmark |
-| `src-tauri/src/lib.rs`, `src-tauri/src/cli.rs`, `src-tauri/src/relaunch.rs` | Window title and installed application path |
-| `src/features/app/AboutDialog.tsx` | Product name shown in the About dialog |
+| File                                                                        | Change                                                                                                               |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                                                                 | Replaced with the Kalut IDE README                                                                                   |
+| `NOTICE`                                                                    | Kalut IDE attribution block added above the retained upstream notices                                                |
+| `src-tauri/tauri.conf.json`                                                 | Product name, window title, copyright line and descriptions; automatic update artifacts and update endpoint disabled |
+| `src-tauri/icons/*`                                                         | Application icons replaced                                                                                           |
+| `src/assets/openidea-logo.svg`                                              | In-app logo replaced (file name kept to avoid import edits)                                                          |
+| `index.html`                                                                | Page title and splash wordmark                                                                                       |
+| `src-tauri/src/lib.rs`, `src-tauri/src/cli.rs`, `src-tauri/src/relaunch.rs` | Window title and installed application path                                                                          |
+| `src/features/app/AboutDialog.tsx`                                          | Product name shown in the About dialog                                                                               |
 
 ## Added files
 
-`docs/kalut/**`, `MODIFICATIONS.md`, `.github/ISSUE_TEMPLATE/task.yml`.
+`specs/**`, `docs/kalut/**`, `MODIFICATIONS.md`, `.github/ISSUE_TEMPLATE/task.yml`.
 
 ## Unchanged
 

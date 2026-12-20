@@ -2,17 +2,18 @@
 
 A single native desktop workspace for code review, terminals, command-line coding agents, port forwards and ClickHouse queries, built on the [OpenIDEA](https://github.com/l0ng-ai/openidea) foundation (Rust core, Tauri web view).
 
-> **Status:** specification phase. The feature specs in [`docs/kalut`](docs/kalut/README.md) are accepted; implementation follows the task lists.
+> **Status:** specification phase. The feature specs in [`docs/kalut`](docs/kalut/README.md) are written; work follows the [roadmap](specs/roadmap.md), starting with the fork basics and port forwards.
 
-## What it adds to OpenIDEA
+See the [mission](specs/mission.md) and [tech stack](specs/tech-stack.md) for why Kalut exists and what it is built with.
 
-| Capability | Description | Spec |
-|---|---|---|
-| Persistent sessions | Terminals and agent sessions keep running when the window closes and are restored on launch | [001](docs/kalut/specs/001-persistent-sessions/spec.md) |
-| Active agents | The Agents window lists live agent sessions; selecting one opens its tab, with no copying of session data | [002](docs/kalut/specs/002-active-agents/spec.md) |
-| Terminal theme files | Load terminal colour themes from a file | [003](docs/kalut/specs/003-terminal-theme-files/spec.md) |
-| Port forward manager | Add, start and stop port forwards from the UI | [004](docs/kalut/specs/004-port-forwards/spec.md) |
-| ClickHouse client | Memory-efficient query console, 1000-row default limit, read-only by default | [005](docs/kalut/specs/005-clickhouse-client/spec.md) |
+## What it will add to OpenIDEA
+
+| Capability           | Description                                                                                               | Spec                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Persistent sessions  | Terminals and agent sessions keep running when the window closes and are restored on launch               | [001](docs/kalut/specs/001-persistent-sessions/spec.md) |
+| Active agents        | The Agents window lists live agent sessions; selecting one opens its tab, with no copying of session data | [002](docs/kalut/specs/002-active-agents/spec.md)       |
+| Port forward manager | Add, start and stop port forwards from the UI                                                             | [004](docs/kalut/specs/004-port-forwards/spec.md)       |
+| ClickHouse client    | Memory-efficient query console, 1000-row default limit, read-only by default                              | [005](docs/kalut/specs/005-clickhouse-client/spec.md)   |
 
 Everything OpenIDEA already provides (editor, code review, Markdown and CSV views, terminal tabs with splits, right-to-left text) is kept.
 
