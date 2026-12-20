@@ -14,6 +14,7 @@ Kalut IDE is a modified version of [OpenIDEA](https://github.com/l0ng-ai/openide
 | `index.html`                                                                | Page title and splash wordmark                                                                                       |
 | `src-tauri/src/lib.rs`, `src-tauri/src/cli.rs`, `src-tauri/src/relaunch.rs` | Window title and installed application path                                                                          |
 | `src/features/app/AboutDialog.tsx`                                          | Product name shown in the About dialog                                                                               |
+| `src-tauri/src/commands/window.rs`                                          | Update endpoint test expects no configured update endpoint                                                           |
 
 ## Added files
 

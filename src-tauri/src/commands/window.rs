@@ -1151,10 +1151,12 @@ mod tests {
         }
     }
 
-    /// The constants are the URLs the release and nightly scripts publish to.
+    /// Kalut has no update feed yet, so a stable build configures no endpoint and never offers an
+    /// OpenIDEA release. The nightly constant is the URL the nightly script publishes to.
     #[test]
     fn channel_endpoints_match_the_build_configuration() {
-        assert!(include_str!("../../tauri.conf.json").contains(STABLE_ENDPOINT));
+        let config: serde_json::Value = serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+        assert_eq!(config["plugins"]["updater"]["endpoints"], serde_json::json!([]));
         assert!(include_str!("../../../scripts/nightly-prepare.ts").contains(NIGHTLY_ENDPOINT));
     }
 

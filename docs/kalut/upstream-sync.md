@@ -4,13 +4,13 @@ Kalut IDE is a fork of [OpenIDEA](https://github.com/l0ng-ai/openidea) (Apache-2
 
 ## Branches and remotes
 
-| Name | Role |
-|---|---|
-| `origin` | This repository |
-| `upstream` | OpenIDEA (fetch only; push is disabled locally) |
-| `upstream-mirror` | Untouched copy of `upstream/main` |
-| `main` | Kalut development |
-| `sync/YYYY-MM-DD` | Short-lived branch for one upstream merge |
+| Name              | Role                                            |
+| ----------------- | ----------------------------------------------- |
+| `origin`          | This repository                                 |
+| `upstream`        | OpenIDEA (fetch only; push is disabled locally) |
+| `upstream-mirror` | Untouched copy of `upstream/main`               |
+| `main`            | Kalut development                               |
+| `sync/YYYY-MM-DD` | Short-lived branch for one upstream merge       |
 
 ## Procedure
 
@@ -29,15 +29,16 @@ Kalut IDE is a fork of [OpenIDEA](https://github.com/l0ng-ai/openidea) (Apache-2
 
 ## Touchpoints (upstream files edited by Kalut)
 
-| File | Reason | Spec |
-|---|---|---|
-| `README.md` | Project README | 000 |
-| `NOTICE` | Kalut attribution block (upstream notices retained) | 000 |
-| `src-tauri/tauri.conf.json` | Product name, title, copyright, updater disabled | 000 |
-| `src-tauri/icons/*`, `src/assets/openidea-logo.svg` | Own icon and logo | 000 |
-| `index.html` | Title and splash wordmark | 000 |
-| `src-tauri/src/lib.rs`, `cli.rs`, `relaunch.rs` | Window title and app path | 000 |
-| `src/features/app/AboutDialog.tsx` | About dialog product name | 000 |
+| File                                                | Reason                                              | Spec |
+| --------------------------------------------------- | --------------------------------------------------- | ---- |
+| `README.md`                                         | Project README                                      | 000  |
+| `NOTICE`                                            | Kalut attribution block (upstream notices retained) | 000  |
+| `src-tauri/tauri.conf.json`                         | Product name, title, copyright, updater disabled    | 000  |
+| `src-tauri/icons/*`, `src/assets/openidea-logo.svg` | Own icon and logo                                   | 000  |
+| `index.html`                                        | Title and splash wordmark                           | 000  |
+| `src-tauri/src/lib.rs`, `cli.rs`, `relaunch.rs`     | Window title and app path                           | 000  |
+| `src/features/app/AboutDialog.tsx`                  | About dialog product name                           | 000  |
+| `src-tauri/src/commands/window.rs`                  | Update endpoint test expects no update feed         | 000  |
 
 Further entries are added as implementation proceeds.
 
