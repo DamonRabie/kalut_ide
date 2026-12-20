@@ -41,11 +41,11 @@ It must not contain personal paths, host names or secrets.
 
 ## Ready to merge
 
-- [ ] Both builds succeed and the launch check passes.
-- [ ] All three suites ran in full on the final commit of code, with the pinned tools.
-- [ ] No failure is caused by the rebrand, and none is unexplained.
-- [ ] `results.md` is complete.
-- [ ] Every upstream file edited here is in `upstream-sync.md` and `MODIFICATIONS.md`.
-- [ ] The roadmap and tech stack are updated.
+- [x] Both builds succeed and the launch check passes.
+- [ ] All three suites ran in full on the final commit of code, with the pinned tools. _Accepted with one exception: the full end-to-end run is from before the fixes. See [results](results.md)._
+- [x] No failure is caused by the rebrand, and none is unexplained.
+- [x] `results.md` is complete.
+- [x] Every upstream file edited here is in `upstream-sync.md` and `MODIFICATIONS.md`.
+- [x] The roadmap and tech stack are updated.
 
 GitHub Actions may start when the pull request is opened. Its result is not required, but anything it shows is worth a note for phase 3.

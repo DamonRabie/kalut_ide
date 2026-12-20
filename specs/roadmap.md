@@ -2,13 +2,13 @@
 
 Phases are done in order. Each is small enough for one pull request and ends in something that can be checked. Task ids refer to the `tasks.md` of the linked spec.
 
-**Now:** phase 1.
+**Now:** phase 2.
 
 ## Stage A: a fork the team can build and sync
 
 Spec [000](../docs/kalut/specs/000-fork-and-upstream-sync/spec.md).
 
-- [ ] **1. Baseline.** Build the rebranded app and run the unit and end-to-end suites. _Done when_ the results are recorded and every failure is fixed or explained. ([Spec](2026-12-20-baseline/requirements.md))
+- [x] **1. Baseline.** Build the rebranded app and run the unit and end-to-end suites. _Done when_ the results are recorded and every failure is fixed or explained. ([Spec](2026-12-20-baseline/requirements.md), [results](2026-12-20-baseline/results.md))
 - [ ] **2. First upstream sync.** Follow the sync procedure once. _Done when_ the merge passes the baseline, and the conflicts and time taken are recorded. (T006)
 - [ ] **3. Touchpoint check.** Fail CI when a pull request edits an upstream file that is not in the touchpoint table. _Done when_ a test pull request with an undeclared edit fails. (T004)
 - [ ] **4. Own bundle identifier.** Replace `ai.l0ng.openidea`. _Done when_ Kalut and OpenIDEA run side by side without sharing data, keychain entries or sockets. (T011)
