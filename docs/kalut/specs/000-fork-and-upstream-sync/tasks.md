@@ -12,4 +12,3 @@
 - [ ] T010 Introduce a single product-name constant for user-visible strings that still say OpenIDEA, with catalog updates (settings and help texts)
 - [ ] T011 Change bundle identifier `ai.l0ng.openidea` to a Kalut identifier across crates, scripts and tests, then verify data directory, keychain and socket paths on a clean machine
 - [ ] T012 Create Kalut signing key, release workflow and update feed, then re-enable updates
-- [ ] T013 Build, run unit and end-to-end suites on the rebranded tree

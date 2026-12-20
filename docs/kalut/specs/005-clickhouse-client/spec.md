@@ -1,11 +1,13 @@
 # 005 ClickHouse SQL client
 
-**Status:** Specified · **Phase:** 4
+**Status:** Specified · **Roadmap:** Later
 
 ## Summary
+
 A memory-efficient ClickHouse query console and schema browser inside the existing Database tool window.
 
 ## Requirements
+
 - **FR-001** Connect to ClickHouse over HTTP with host, port, user, password and starting database.
 - **FR-002** The connection works when the starting database is any database the user can read, not only `default`.
 - **FR-003** Browse databases, tables and views; load columns lazily when a table is expanded or needed for completion.
@@ -19,17 +21,21 @@ A memory-efficient ClickHouse query console and schema browser inside the existi
 - **NFR-003** No credentials in logs or crash reports.
 
 ## Acceptance scenarios
-1. *Given* valid credentials, *when* Test Connection is pressed, *then* the server version is shown.
-2. *Given* a schema with over 1,000 tables, *when* the tree is expanded, *then* only table names load, and columns load on demand.
-3. *Given* a query without LIMIT, *when* run, *then* at most 1000 rows are returned and the UI says so.
-4. *Given* a write statement on a read-only connection, *then* the server rejects it and the error is shown.
-5. *Given* a 1000-row result, *when* scrolled, *then* memory stays within the budget and scrolling is smooth.
+
+1. _Given_ valid credentials, _when_ Test Connection is pressed, _then_ the server version is shown.
+2. _Given_ a schema with over 1,000 tables, _when_ the tree is expanded, _then_ only table names load, and columns load on demand.
+3. _Given_ a query without LIMIT, _when_ run, _then_ at most 1000 rows are returned and the UI says so.
+4. _Given_ a write statement on a read-only connection, _then_ the server rejects it and the error is shown.
+5. _Given_ a 1000-row result, _when_ scrolled, _then_ memory stays within the budget and scrolling is smooth.
 
 ## Out of scope
+
 Other databases, data editing, import and export beyond CSV of the current result.
 
 ## Measured baseline (backend only)
+
 Against ClickHouse 25.8 through a local tunnel, with about 1,400 tables across 12 databases: connect 52 ms; list databases 32 ms; list all tables 147 ms; 1000-row sample about 210 ms; resident memory about 20 MB; preloading completion metadata for every table took 1.0 s and raised memory to about 38 MB. This is why FR-003 requires lazy loading. The web view and grid are not yet measured.
 
 ## Open questions
+
 - Server-side memory per query cannot be read by a low-privilege account; use client-side measures.
