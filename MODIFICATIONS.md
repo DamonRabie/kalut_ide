@@ -18,7 +18,7 @@ Kalut IDE is a modified version of [OpenIDEA](https://github.com/l0ng-ai/openide
 
 ## Added files
 
-`specs/**`, `docs/kalut/**`, `MODIFICATIONS.md`, `.github/ISSUE_TEMPLATE/task.yml`.
+`specs/**`, `docs/kalut/**`, `MODIFICATIONS.md`, `scripts/app-icons.test.ts`, `.github/ISSUE_TEMPLATE/task.yml`.
 
 ## Unchanged
 
